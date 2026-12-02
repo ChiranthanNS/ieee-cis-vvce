@@ -3,7 +3,8 @@
  * Defends against XSS, open redirects, bot submissions, and malformed inputs.
  */
 
-// Strictest URL protocol validator — prevents javascript:, data:, vbscript: exploits
+// Allow only HTTPS external URLs and same-origin absolute paths. Reject active
+// schemes, protocol-relative URLs, and URLs containing embedded credentials.
 export function safeUrl(url: string | null | undefined): string {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
@@ -16,7 +17,8 @@ export function safeUrl(url: string | null | undefined): string {
   }
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+    if (parsed.username || parsed.password) return '#';
+    if (parsed.protocol === 'https:') {
       return trimmed;
     }
   } catch {

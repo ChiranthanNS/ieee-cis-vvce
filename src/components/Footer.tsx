@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, ExternalLink, ShieldCheck } from 'lucide-react';
+import { InstagramIcon, LinkedInIcon } from './BrandIcons';
 
 export const Footer: React.FC = () => {
   return (
@@ -17,6 +18,10 @@ export const Footer: React.FC = () => {
           <div className="pt-2 flex items-center gap-2 text-xs text-emerald-400">
             <ShieldCheck className="w-4 h-4" />
             <span>Encrypted &amp; Hardened Architecture</span>
+          </div>
+          <div className="footer-socials" aria-label="Social links">
+            <a href="https://www.linkedin.com/in/ieee-cis-vvce-b103363b0" target="_blank" rel="noopener noreferrer"><LinkedInIcon className="w-4 h-4" /><span>LinkedIn</span></a>
+            <a href="https://www.instagram.com/ieee.cis.vvce" target="_blank" rel="noopener noreferrer"><InstagramIcon className="w-4 h-4" /><span>Instagram</span></a>
           </div>
         </div>
 
