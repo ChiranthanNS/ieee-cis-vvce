@@ -3,7 +3,6 @@ import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { ToastProvider } from './components/Toast';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { ParticleBackground } from './components/ParticleBackground';
 import { SocialFloat } from './components/SocialFloat';
 
 // Pages
@@ -35,7 +34,6 @@ export const App: React.FC = () => {
       <HashRouter>
         <ScrollToTop />
         <div className="min-h-screen bg-slate-950 text-white flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 relative overflow-x-hidden">
-          <ParticleBackground />
           <Navbar />
           <main className="flex-1">
             <Routes>

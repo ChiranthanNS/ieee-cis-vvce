@@ -7,6 +7,7 @@ import type { RealtimePostgresChangesPayload, User, Session } from '@supabase/su
 // ==========================================
 interface UseRealtimeCollectionOptions<T extends { [key: string]: any }> {
   table: string;
+  enabled?: boolean;
   select?: string;
   orderColumn?: string;
   ascending?: boolean;
@@ -16,6 +17,7 @@ interface UseRealtimeCollectionOptions<T extends { [key: string]: any }> {
 
 export function useRealtimeCollection<T extends { [key: string]: any } & { id?: number | string }>({
   table,
+  enabled = true,
   select = '*',
   orderColumn,
   ascending = false,
@@ -27,6 +29,14 @@ export function useRealtimeCollection<T extends { [key: string]: any } & { id?: 
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    if (!enabled) {
+      setData([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
       let query: any = supabase.from(table).select(select);
       if (filter) {
@@ -46,9 +56,16 @@ export function useRealtimeCollection<T extends { [key: string]: any } & { id?: 
     } finally {
       setLoading(false);
     }
-  }, [table, select, orderColumn, ascending]);
+  }, [table, select, orderColumn, ascending, enabled]);
 
   useEffect(() => {
+    if (!enabled) {
+      setData([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     fetchData();
 
     // Subscribe to Postgres Changes via Supabase Realtime
@@ -87,7 +104,7 @@ export function useRealtimeCollection<T extends { [key: string]: any } & { id?: 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [table, fetchData, ascending, onRealtimeChange]);
+  }, [table, fetchData, ascending, onRealtimeChange, enabled]);
 
   return { data, loading, error, refetch: fetchData, setData };
 }
@@ -102,7 +119,7 @@ export interface ChapterStats {
   projects: number;
 }
 
-export function useRealtimeStats() {
+export function useRealtimeStats(enabled = true) {
   const [stats, setStats] = useState<ChapterStats>({
     events: 0,
     participants: 0,
@@ -112,6 +129,13 @@ export function useRealtimeStats() {
   const [loading, setLoading] = useState(true);
 
   const fetchStats = useCallback(async () => {
+    if (!enabled) {
+      setStats({ events: 0, participants: 0, resources: 0, projects: 0 });
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
       const [eventsRes, regRes, resourcesRes, projectsRes] = await Promise.all([
         supabase.from('events').select('*', { count: 'exact', head: true }),
@@ -139,9 +163,14 @@ export function useRealtimeStats() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+
     fetchStats();
 
     const channel = supabase
@@ -155,7 +184,7 @@ export function useRealtimeStats() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [fetchStats]);
+  }, [fetchStats, enabled]);
 
   return { stats, loading, refetch: fetchStats };
 }

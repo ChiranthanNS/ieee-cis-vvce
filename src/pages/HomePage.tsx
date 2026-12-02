@@ -1,253 +1,65 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Users, BookOpen, Code2, ArrowRight, BellRing, Sparkles, Award, Cpu, Globe } from 'lucide-react';
-import { useRealtimeStats } from '../lib/hooks';
-import { useRealtimeCollection } from '../lib/hooks';
-import { StatCard } from '../components/StatCard';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Code2, Cpu, FlaskConical, Users, Sparkles } from 'lucide-react';
+import { useRealtimeCollection, useRealtimeStats } from '../lib/hooks';
 import { EventCard } from '../components/EventCard';
 import { ImageModal } from '../components/ImageModal';
-import type { EventItem, UpdateItem } from '../lib/types';
+import type { EventItem, PaperItem, ProjectItem, UpdateItem } from '../lib/types';
+
+const pillars = [
+  { icon: BookOpen, title: 'Learn', copy: 'Build a strong foundation in computational intelligence through shared learning and hands-on workshops.' },
+  { icon: Code2, title: 'Build', copy: 'Turn ideas into useful projects, experiment with emerging tools, and learn by making.' },
+  { icon: FlaskConical, title: 'Research', copy: 'Explore open questions in intelligent systems and share your work with the wider community.' },
+  { icon: Users, title: 'Connect', copy: 'Meet curious peers, faculty, researchers, and practitioners who care about what comes next.' },
+];
 
 export const HomePage: React.FC = () => {
   const { stats } = useRealtimeStats();
   const [modalImg, setModalImg] = useState<string | null>(null);
+  const { data: events, loading: eventsLoading } = useRealtimeCollection<EventItem>({ table: 'events', orderColumn: 'event_date', ascending: true });
+  const { data: projects } = useRealtimeCollection<ProjectItem>({ table: 'projects', orderColumn: 'created_at', ascending: false });
+  const { data: papers } = useRealtimeCollection<PaperItem>({ table: 'papers', orderColumn: 'created_at', ascending: false });
+  const { data: updates, loading: updatesLoading } = useRealtimeCollection<UpdateItem>({ table: 'updates', orderColumn: 'created_at', ascending: false });
+  const upcomingEvents = events.filter((event) => (event.lifecycle_stage || 'upcoming') === 'upcoming').slice(0, 3);
 
-  // Live real-time updates feed
-  const { data: updates, loading: updatesLoading } = useRealtimeCollection<UpdateItem>({
-    table: 'updates',
-    orderColumn: 'created_at',
-    ascending: false,
-  });
-
-  // Live events (for featured section)
-  const { data: events, loading: eventsLoading } = useRealtimeCollection<EventItem>({
-    table: 'events',
-    orderColumn: 'event_date',
-    ascending: true,
-  });
-
-  const upcomingEvents = events.filter((e) => (e.lifecycle_stage || 'upcoming') === 'upcoming').slice(0, 3);
-
-  return (
-    <div className="space-y-24 py-8">
-      {/* HERO SECTION */}
-      <section className="max-w-7xl mx-auto px-6 pt-10 pb-6">
-        <div className="grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Advancing Computational Intelligence</span>
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.15]">
-              IEEE Computational Intelligence <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-indigo-400">Society</span>
-            </h1>
-
-            <p className="text-lg text-slate-300 leading-relaxed max-w-2xl">
-              Vidya Vardhaka College of Engineering Student Chapter. Fostering research, innovation, hands-on engineering, and algorithmic excellence across Artificial Intelligence, Neural Networks, Machine Learning &amp; Evolutionary Systems.
-            </p>
-
-            <div className="pt-2 flex flex-wrap gap-4 items-center">
-              <Link
-                to="/events"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-xl shadow-cyan-500/30 hover:shadow-cyan-500/50 transition-all hover:scale-105 active:scale-95 text-sm"
-              >
-                <span>Explore Events</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/projects"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/20 transition-all hover:scale-105 text-sm"
-              >
-                <span>Student Projects</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 relative">
-            <div className="relative mx-auto max-w-md lg:max-w-none">
-              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/30 to-indigo-500/30 rounded-3xl blur-2xl -z-10" />
-              <img
-                src="https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80"
-                alt="AI Illustration"
-                className="w-full h-80 sm:h-96 object-cover rounded-3xl border border-white/20 shadow-2xl transition duration-500 hover:scale-[1.02]"
-                loading="lazy"
-              />
-              <div className="absolute -bottom-5 -left-5 bg-slate-900/90 backdrop-blur-xl border border-white/20 p-4 rounded-2xl shadow-xl flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-slate-400">IEEE VVCE STB</p>
-                  <p className="text-sm font-bold text-white">Active Student Chapter</p>
-                </div>
-              </div>
-            </div>
-          </div>
+  return <div className="home-page">
+    <section className="home-hero">
+      <div className="home-hero-inner max-w-7xl mx-auto px-6">
+        <div className="hero-copy">
+          <div className="hero-kicker"><span className="kicker-dot" /> IEEE Computational Intelligence Society · VVCE</div>
+          <h1>Intelligence meets <span>imagination.</span></h1>
+          <p>A community of curious minds exploring computational intelligence, artificial intelligence, and the future of technology.</p>
+          <div className="hero-actions"><Link to="/committee" className="primary-action">Explore our chapter <ArrowRight size={17} /></Link><Link to="/events" className="secondary-action">Discover events <ArrowUpRight size={16} /></Link></div>
+          <div className="hero-location"><span>VVCE</span> Vidyavardhaka College of Engineering · Mysuru</div>
         </div>
-      </section>
-
-      {/* LIVE STATS COUNTER STRIP */}
-      <section className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-          <StatCard
-            label="Total Events"
-            value={stats.events}
-            icon={<Calendar className="w-6 h-6" />}
-          />
-          <StatCard
-            label="Active Participants"
-            value={stats.participants}
-            icon={<Users className="w-6 h-6" />}
-          />
-          <StatCard
-            label="Learning Resources"
-            value={stats.resources}
-            icon={<BookOpen className="w-6 h-6" />}
-          />
-          <StatCard
-            label="Featured Projects"
-            value={stats.projects}
-            icon={<Code2 className="w-6 h-6" />}
-          />
+        <div className="hero-visual">
+          <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=85" alt="Illustration of an artificial intelligence neural network" loading="eager" />
+          <div className="visual-caption"><span>01 / COMPUTATIONAL INTELLIGENCE</span><Cpu size={17} /></div>
         </div>
-      </section>
+      </div>
+      <div className="hero-bottom max-w-7xl mx-auto px-6"><span>Curiosity, put into practice.</span><span>Scroll to explore ↓</span></div>
+    </section>
 
-      {/* LIVE CHAPTER UPDATES FEED */}
-      <section className="max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-              <BellRing className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-white tracking-tight">Live Announcements</h2>
-              <p className="text-xs text-slate-400">Real-time alerts broadcast from the chapter admin console</p>
-            </div>
-          </div>
-        </div>
+    <section className="intro-section content-width" id="about">
+      <div className="section-kicker">A chapter for the curious</div>
+      <div className="intro-grid"><h2>Technology is shaped by the questions we ask.</h2><div><p>IEEE CIS VVCE brings students together to understand and create intelligent systems. Through chapter activities, collaboration, and experimentation, we make space to learn the ideas behind the technology—and build with purpose.</p><Link className="text-link" to="/committee">Meet the chapter <ArrowRight size={16} /></Link></div></div>
+    </section>
 
-        {updatesLoading ? (
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="h-32 rounded-2xl bg-white/5 animate-pulse" />
-            <div className="h-32 rounded-2xl bg-white/5 animate-pulse" />
-          </div>
-        ) : updates.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-white/5 border border-white/10 text-center text-slate-400 text-sm">
-            No chapter announcements at this moment. Stay tuned for upcoming hackathons and workshop notices!
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {updates.slice(0, 6).map((item) => (
-              <div
-                key={item.id}
-                className="group relative rounded-2xl p-6 backdrop-blur-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-cyan-400/40 transition-all duration-300 shadow-xl"
-              >
-                <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 font-medium">Notice</span>
-                  <span>{new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                </div>
-                <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-slate-300 text-sm leading-relaxed line-clamp-3">
-                  {item.content || item.description || ''}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+    <section className="pillars-section"><div className="content-width"><div className="section-kicker">How we explore</div><div className="pillars-grid">{pillars.map(({ icon: Icon, title, copy }, i) => <article className="pillar" key={title}><div className="pillar-index">0{i + 1}</div><Icon size={22} strokeWidth={1.7} /><h3>{title}</h3><p>{copy}</p></article>)}</div></div></section>
 
-      {/* FEATURED UPCOMING EVENTS */}
-      {upcomingEvents.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-2xl font-bold text-white">Upcoming Events</h2>
-              <p className="text-xs text-slate-400">Register and participate in chapter competitions and bootcamps</p>
-            </div>
-            <Link to="/events" className="text-sm font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
-              <span>View All</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+    {(eventsLoading || upcomingEvents.length > 0) && <section className="content-width showcase-section"><div className="section-heading-row"><div><div className="section-kicker">On the calendar</div><h2>Meet us at the next one.</h2></div><Link className="text-link" to="/events">All events <ArrowRight size={16} /></Link></div>{eventsLoading ? <div className="loading-row" aria-label="Loading events"><span /><span /><span /></div> : <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{upcomingEvents.map((event) => <EventCard key={event.id} event={event} onImageClick={setModalImg} />)}</div>}</section>}
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {upcomingEvents.map((evt) => (
-              <EventCard key={evt.id} event={evt} onImageClick={(url) => setModalImg(url)} />
-            ))}
-          </div>
-        </section>
-      )}
+    <section className="chapter-note"><div className="content-width note-grid"><div><div className="section-kicker">Rooted in Mysuru. Connected worldwide.</div><h2>Local community.<br /><span>Global ideas.</span></h2></div><div className="note-copy"><p>As a student chapter of the IEEE Computational Intelligence Society at VVCE, we connect our campus community with a global field spanning neural networks, evolutionary computation, fuzzy systems, and intelligent applications.</p><Link to="/resources" className="text-link">Explore learning resources <ArrowRight size={16} /></Link></div></div></section>
 
-      {/* ABOUT VVCE & IEEE */}
-      <section className="max-w-7xl mx-auto px-6">
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="rounded-3xl p-8 backdrop-blur-xl bg-white/5 border border-white/15 shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-cyan-300 border border-cyan-500/20">
-              <Award className="w-6 h-6" />
-            </div>
-            <h3 className="text-2xl font-bold text-white">About VVCE</h3>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              Vidyavardhaka College of Engineering (VVCE), Mysuru, is a premier autonomous institution renowned for academic excellence, state-of-the-art incubation centers, and innovative technical programs. VVCE actively fosters global chapter collaborations and entrepreneurship.
-            </p>
-          </div>
+    {projects.length > 0 && <section className="content-width showcase-section"><div className="section-heading-row"><div><div className="section-kicker">Made by our community</div><h2>Ideas in the making.</h2></div><Link className="text-link" to="/projects">Explore projects <ArrowRight size={16} /></Link></div><div className="home-project-grid">{projects.slice(0, 3).map((project, i) => <Link to="/projects" className="home-project" key={project.id}><span className="project-index">PROJECT / 0{i + 1}</span><Code2 size={22} /><h3>{project.title}</h3><p>{project.description}</p><ArrowUpRight className="project-arrow" size={19} /></Link>)}</div></section>}
 
-          <div className="rounded-3xl p-8 backdrop-blur-xl bg-white/5 border border-white/15 shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-300 border border-indigo-500/20">
-              <Cpu className="w-6 h-6" />
-            </div>
-            <h3 className="text-2xl font-bold text-white">About IEEE CIS</h3>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              The IEEE Computational Intelligence Society (CIS) focuses on the theory, design, application, and development of biologically and linguistically motivated computational paradigms, emphasizing neural networks, evolutionary algorithms, fuzzy systems, and hybrid intelligent systems.
-            </p>
-          </div>
-        </div>
-      </section>
+    {papers.length > 0 && <section className="research-strip"><div className="content-width research-strip-inner"><div><div className="section-kicker">Questions worth pursuing</div><h2>Research, made visible.</h2><p>Explore publications and research shared by our community.</p></div><div className="research-list">{papers.slice(0, 2).map((paper, i) => <Link to="/research" className="research-row" key={paper.id ?? i}><span>{paper.author}</span><strong>{paper.title}</strong><ArrowUpRight size={17} /></Link>)}<Link className="text-link" to="/research">Browse research <ArrowRight size={16} /></Link></div></div></section>}
 
-      {/* CHAPTER PILLARS / GOALS */}
-      <section className="max-w-7xl mx-auto px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-3xl font-extrabold text-white">Strategic Chapter Pillars</h2>
-          <p className="text-slate-400 text-sm mt-3">Empowering engineering students with end-to-end technical mastery</p>
-        </div>
+    {updates.length > 0 && <section className="content-width updates-section"><div className="section-heading-row"><div><div className="section-kicker">From the chapter</div><h2>Recent notes.</h2></div><Sparkles size={21} color="#00629b" /></div>{updatesLoading ? <p>Loading chapter updates…</p> : <div className="updates-grid">{updates.slice(0, 3).map((item) => <article className="update-item" key={item.id}><time>{new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</time><h3>{item.title}</h3><p>{item.content || item.description || ''}</p></article>)}</div>}</section>}
 
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="rounded-2xl p-7 backdrop-blur-xl bg-white/5 border border-white/15 text-center space-y-3 hover:border-cyan-400/40 transition">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-300">
-              <Code2 className="w-6 h-6" />
-            </div>
-            <h4 className="text-xl font-bold text-white">Technical Excellence</h4>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Hands-on coding sprints, deep-learning bootcamps, and competitive hackathons solving real-world challenges.
-            </p>
-          </div>
+    <section className="stats-section"><div className="content-width"><div className="section-kicker">A growing community</div><div className="stats-grid"><div><CalendarDays size={19} /><strong>{stats.events.toLocaleString()}</strong><span>Events</span></div><div><Users size={19} /><strong>{stats.participants.toLocaleString()}</strong><span>Participants</span></div><div><BookOpen size={19} /><strong>{stats.resources.toLocaleString()}</strong><span>Resources</span></div><div><Code2 size={19} /><strong>{stats.projects.toLocaleString()}</strong><span>Projects</span></div></div></div></section>
 
-          <div className="rounded-2xl p-7 backdrop-blur-xl bg-white/5 border border-white/15 text-center space-y-3 hover:border-cyan-400/40 transition">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-300">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <h4 className="text-xl font-bold text-white">Research &amp; Innovation</h4>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Mentorship for authoring IEEE research publications, patent drafting, and interdisciplinary AI projects.
-            </p>
-          </div>
-
-          <div className="rounded-2xl p-7 backdrop-blur-xl bg-white/5 border border-white/15 text-center space-y-3 hover:border-cyan-400/40 transition">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-300">
-              <Globe className="w-6 h-6" />
-            </div>
-            <h4 className="text-xl font-bold text-white">Industry Readiness</h4>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Direct interaction with distinguished AI practitioners, alumni networking, and career mentorship sessions.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Lightbox Modal */}
-      <ImageModal src={modalImg} onClose={() => setModalImg(null)} />
-    </div>
-  );
+    <section className="community-cta"><div className="content-width cta-inner"><div className="section-kicker">Your next idea belongs here</div><h2>Build what comes next.</h2><p>Bring your questions, curiosity, and perspective. There is room to explore together.</p><Link to="/contact" className="cta-button">Connect with the chapter <ArrowRight size={17} /></Link></div></section>
+    <ImageModal src={modalImg} onClose={() => setModalImg(null)} />
+  </div>;
 };

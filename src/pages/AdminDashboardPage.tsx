@@ -44,7 +44,7 @@ export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
   const { user, loading: authLoading, isAuthenticated, signOut } = useAuth();
-  const { stats, refetch: refetchStats } = useRealtimeStats();
+  const { stats, refetch: refetchStats } = useRealtimeStats(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<
     'events' | 'registrations' | 'updates' | 'projects' | 'papers' | 'resources' | 'committee' | 'messages' | 'security'
@@ -53,48 +53,56 @@ export const AdminDashboardPage: React.FC = () => {
   // Realtime collections
   const { data: events, refetch: refetchEvents } = useRealtimeCollection<EventItem>({
     table: 'events',
+    enabled: isAuthenticated,
     orderColumn: 'event_date',
     ascending: false,
   });
 
   const { data: updates, refetch: refetchUpdates } = useRealtimeCollection<UpdateItem>({
     table: 'updates',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
 
   const { data: registrations, refetch: refetchRegistrations } = useRealtimeCollection<RegistrationItem>({
     table: 'registrations',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
 
   const { data: projects, refetch: refetchProjects } = useRealtimeCollection<ProjectItem>({
     table: 'projects',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
 
   const { data: papers, refetch: refetchPapers } = useRealtimeCollection<PaperItem>({
     table: 'papers',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
 
   const { data: resources, refetch: refetchResources } = useRealtimeCollection<ResourceItem>({
     table: 'resources',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
 
   const { data: committee, refetch: refetchCommittee } = useRealtimeCollection<CommitteeMember>({
     table: 'committee',
+    enabled: isAuthenticated,
     orderColumn: 'display_order',
     ascending: true,
   });
 
   const { data: messages, refetch: refetchMessages } = useRealtimeCollection<ContactMessageItem>({
     table: 'contact_messages',
+    enabled: isAuthenticated,
     orderColumn: 'created_at',
     ascending: false,
   });
@@ -165,6 +173,8 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
     );
   }
+
+  if (!isAuthenticated) return null;
 
   const handleLogout = async () => {
     await signOut();
@@ -301,32 +311,39 @@ export const AdminDashboardPage: React.FC = () => {
       'Registered At',
     ];
 
+    const csvCell = (value: string | number | boolean | null | undefined) => {
+      let text = String(value ?? '');
+      // Prefix formula-like values so spreadsheet apps treat untrusted fields as text.
+      if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const rows = registrations.map((r) => [
-      `"${r.id}"`,
+      r.id,
       r.event_id,
-      `"${(r.leader_name || '').replace(/"/g, '""')}"`,
-      `"${r.leader_usn || ''}"`,
-      `"${r.leader_branch || ''}"`,
-      `"${r.leader_year || ''}"`,
-      `"${r.leader_email || ''}"`,
-      `"${r.leader_phone || ''}"`,
-      `"${(r.team_member_names || []).join(', ')}"`,
-      `"${(r.team_member_usns || []).join(', ')}"`,
+      r.leader_name,
+      r.leader_usn,
+      r.leader_branch,
+      r.leader_year,
+      r.leader_email,
+      r.leader_phone,
+      (r.team_member_names || []).join(', '),
+      (r.team_member_usns || []).join(', '),
       r.is_paid_event ? 'YES' : 'NO',
       r.amount || 0,
-      `"${r.utr_number || ''}"`,
-      `"${r.payment_status || 'pending'}"`,
-      `"${r.created_at || ''}"`,
+      r.utr_number,
+      r.payment_status || 'pending',
+      r.created_at,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = '\uFEFF' + [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+    const blobUrl = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', blobUrl);
     link.setAttribute('download', `IEEE_CIS_Registrations_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     toast.success('Exported registrations to CSV!');
   };
 
